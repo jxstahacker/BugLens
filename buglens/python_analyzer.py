@@ -17,6 +17,8 @@ def _find_unreachable_statements(node, path):
                     break
                 if isinstance(statement, (ast.Return, ast.Raise, ast.Break, ast.Continue)):
                     terminated = True
+            for statement in value:
+                findings.extend(_find_unreachable_statements(statement, path))
         elif isinstance(value, ast.AST):
             findings.extend(_find_unreachable_statements(value, path))
         elif isinstance(value, list):
