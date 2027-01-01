@@ -5,7 +5,7 @@ BugLens is a lightweight static analyzer for Python and JavaScript/TypeScript. I
 ## Features
 
 - Local static analysis for Python and JavaScript/TypeScript
-- Python detection for silently swallowed typed exceptions and unreachable statements after return/raise/break/continue
+- Python detection for unused imports, silently swallowed typed exceptions, and unreachable statements after return/raise/break/continue
 - JavaScript checks for dynamic evaluation, debugger statements, debug logging, and loose equality
 - JavaScript comment and string masking to reduce false positives while preserving source line numbers
 - Configurable ignore file (.buglensignore) and repeatable CLI glob exclusions
@@ -15,7 +15,7 @@ BugLens is a lightweight static analyzer for Python and JavaScript/TypeScript. I
 - JSON baselines to report only newly introduced findings
 - GitHub Actions test workflow
 
-## Run
+## Python unused-import detection\n\nBugLens reports imported names that are never referenced, including aliased imports. It respects names declared in a literal `__all__` list, tuple, or set, and skips wildcard imports because their individual names cannot be determined statically.\n\n## Run
 
     python -m buglens scan .
 
