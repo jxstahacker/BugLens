@@ -142,8 +142,8 @@ class AnalyzerTests(unittest.TestCase):
     def test_scanner_skips_files_over_size_limit(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "small.py").write_text("value = 1\\n", encoding="utf-8")
-            (root / "large.py").write_text("value = eval(input())\\n", encoding="utf-8")
+            (root / "small.py").write_text("value = 1\n", encoding="utf-8")
+            (root / "large.py").write_text("value = eval(input())\n", encoding="utf-8")
             scanned, findings = scan(root, max_file_size=10)
             self.assertEqual(scanned, ["small.py"])
             self.assertEqual(findings, [])
@@ -151,7 +151,7 @@ class AnalyzerTests(unittest.TestCase):
     def test_scanner_can_disable_size_limit(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "large.py").write_text("value = eval(input())\\n", encoding="utf-8")
+            (root / "large.py").write_text("value = eval(input())\n", encoding="utf-8")
             scanned, findings = scan(root, max_file_size=0)
             self.assertEqual(scanned, ["large.py"])
             self.assertIn("PY-EVAL", {item.rule for item in findings})
