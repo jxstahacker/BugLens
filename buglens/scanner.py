@@ -5,9 +5,16 @@ from .python_analyzer import analyze_python
 from .js_analyzer import analyze_javascript
 
 SUPPORTED = {".py", ".js", ".jsx", ".ts", ".tsx"}
+DEFAULT_MAX_FILE_SIZE = 2 * 1024 * 1024
 
 
-def scan(root, exclude_patterns=()):
+def scan(root, exclude_patterns=(), max_file_size=DEFAULT_MAX_FILE_SIZE):
+    """Scan supported source files, skipping files larger than max_file_size.
+
+    Set max_file_size to 0 or None to disable the size limit.
+    """
+    if max_file_size is not None and max_file_size < 0:
+        raise ValueError("max_file_size must be zero, positive, or None")
     root = Path(root).resolve()
     patterns = load_patterns(root)
     findings, scanned = [], []
@@ -23,6 +30,8 @@ def scan(root, exclude_patterns=()):
                for pattern in exclude_patterns):
             continue
         try:
+            if max_file_size and path.stat().st_size > max_file_size:
+                continue
             source = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
