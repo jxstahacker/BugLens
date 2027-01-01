@@ -136,7 +136,7 @@ class AnalyzerTests(unittest.TestCase):
     def test_cli_passes_multiple_exclude_patterns(self):
         with patch("buglens.cli.scan", return_value=([], [])) as mocked:
             self.assertEqual(main(["scan", ".", "--exclude", "*.min.js", "--exclude", "vendor/*"]), 0)
-        mocked.assert_called_once_with(Path("."), exclude_patterns=["*.min.js", "vendor/*"])
+        mocked.assert_called_once_with(Path("."), exclude_patterns=["*.min.js", "vendor/*"], max_file_size=2 * 1024 * 1024)
 
 
     def test_scanner_skips_files_over_size_limit(self):
