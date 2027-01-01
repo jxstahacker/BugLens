@@ -1,0 +1,6 @@
+# One glob pattern per line
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.min.js
