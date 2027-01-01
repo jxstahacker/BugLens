@@ -173,7 +173,7 @@ class AnalyzerTests(unittest.TestCase):
         mocked.assert_called_once_with(Path("."), exclude_patterns=[], max_file_size=4096)
 
     def test_python_detects_unused_imports(self):
-        source = "import os\\nfrom pathlib import Path\\nimport json as codec\\nprint(codec.dumps({}))\\n"
+        source = "import os\nfrom pathlib import Path\nimport json as codec\nprint(codec.dumps({}))\n"
         results = analyze_python("sample.py", source)
         unused = [item for item in results if item.rule == "PY-UNUSED-IMPORT"]
         self.assertEqual([item.message for item in unused], [
@@ -182,17 +182,17 @@ class AnalyzerTests(unittest.TestCase):
         ])
 
     def test_python_keeps_used_and_aliased_imports(self):
-        source = "import json as codec\\nfrom pathlib import Path as FilePath\\nprint(codec.dumps(str(FilePath('.'))))\\n"
+        source = "import json as codec\nfrom pathlib import Path as FilePath\nprint(codec.dumps(str(FilePath('.'))))\n"
         results = analyze_python("sample.py", source)
         self.assertNotIn("PY-UNUSED-IMPORT", {item.rule for item in results})
 
     def test_python_respects_all_exports(self):
-        source = "import plugin\\n__all__ = ['plugin']\\n"
+        source = "import plugin\n__all__ = ['plugin']\n"
         results = analyze_python("sample.py", source)
         self.assertNotIn("PY-UNUSED-IMPORT", {item.rule for item in results})
 
     def test_python_ignores_wildcard_imports(self):
-        source = "from package import *\\n"
+        source = "from package import *\n"
         results = analyze_python("sample.py", source)
         self.assertNotIn("PY-UNUSED-IMPORT", {item.rule for item in results})
 
