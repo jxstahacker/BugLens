@@ -10,6 +10,7 @@ BugLens is a lightweight static analyzer for Python and JavaScript/TypeScript. I
 - Configurable ignore file (.buglensignore)
 - CLI output in text, JSON, SARIF, and standalone HTML formats
 - Configurable CI failure threshold with `--fail-on`
+- JSON baselines to report only newly introduced findings
 - GitHub Actions test workflow
 
 ## Run
@@ -32,6 +33,15 @@ Choose which finding severity should make the command return a failing exit code
     python -m buglens scan . --fail-on none
 
 The default is `--fail-on error`. The available levels are `none`, `info`, `warning`, and `error`. A finding at or above the selected level returns exit status 1; `none` always returns 0. This is useful for tuning BugLens in CI without changing the report itself.
+
+## Baseline comparison
+
+Create a baseline from the current scan, then compare future scans against it:
+
+    python -m buglens scan . --save-baseline buglens-baseline.json --fail-on none
+    python -m buglens scan . --baseline buglens-baseline.json
+
+The baseline is a regular BugLens JSON report. When comparing, BugLens suppresses findings with the same file, line, rule, and message, so only newly introduced findings appear in the report and affect the CI exit code. The baseline file should be committed to your repository so CI can reuse it.
 
 ## Tests
 
