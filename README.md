@@ -5,6 +5,7 @@ BugLens is a lightweight static analyzer for Python and JavaScript/TypeScript. I
 ## Features
 
 - Local static analysis for Python and JavaScript/TypeScript
+- Python detection for silently swallowed typed exceptions
 - JavaScript checks for dynamic evaluation, debugger statements, debug logging, and loose equality
 - JavaScript comment and string masking to reduce false positives while preserving source line numbers
 - Configurable ignore file (.buglensignore) and repeatable CLI glob exclusions
