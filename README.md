@@ -8,6 +8,7 @@ BugLens is a lightweight static analyzer for Python and JavaScript/TypeScript. I
 - JavaScript checks for dynamic evaluation, debugger statements, debug logging, and loose equality
 - JavaScript comment and string masking to reduce false positives while preserving source line numbers
 - Configurable ignore file (.buglensignore) and repeatable CLI glob exclusions
+- Configurable maximum source-file size to avoid scanning huge generated files
 - CLI output in text, JSON, SARIF, and standalone HTML formats
 - Configurable CI failure threshold with `--fail-on`
 - JSON baselines to report only newly introduced findings
@@ -50,6 +51,15 @@ Use one or more `--exclude` options to skip paths without editing `.buglensignor
     python -m buglens scan . --exclude "*.min.js" --exclude "vendor/*"
 
 Patterns match the relative path or the file name. You can repeat the option to exclude several groups of files.
+
+## File size safety limit
+
+By default, BugLens skips source files larger than 2 MiB. This avoids spending time and memory on generated bundles or unexpectedly large files. Change the limit in bytes, or set it to `0` to disable the limit:
+
+    python -m buglens scan . --max-file-size 524288
+    python -m buglens scan . --max-file-size 0
+
+The limit is checked before reading each file. Skipped files are not included in the scanned-file count.
 
 ## Tests
 
