@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 from buglens.models import Finding
 from buglens.cli import main
+from buglens.report import render_html
 from buglens.python_analyzer import analyze_python
 from buglens.js_analyzer import analyze_javascript
 
@@ -60,6 +61,25 @@ class AnalyzerTests(unittest.TestCase):
         error = Finding("a.py", 1, "TEST", "error", "error", "fix it")
         with patch("buglens.cli.scan", return_value=(["a.py"], [error])):
             self.assertEqual(main(["scan", ".", "--fail-on", "none"]), 0)
+
+    def test_html_report_contains_summary_and_finding(self):
+        finding = Finding("src/app.py", 7, "PY-EVAL", "error", "Unsafe eval", "Avoid eval")
+        report = render_html(["src/app.py"], [finding])
+        self.assertIn("BugLens scan report", report)
+        self.assertIn("1</strong>Files scanned", report)
+        self.assertIn("PY-EVAL", report)
+        self.assertIn("src/app.py:7", report)
+
+    def test_html_report_escapes_untrusted_text(self):
+        finding = Finding("x<script>.py", 2, "TEST", "warning", "<script>alert(1)</script>", "Use <safe> code")
+        report = render_html(["x<script>.py"], [finding])
+        self.assertNotIn("<script>alert(1)</script>", report)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", report)
+        self.assertIn("x&lt;script&gt;.py", report)
+
+    def test_html_report_empty_state(self):
+        report = render_html([], [])
+        self.assertIn("No findings. Your scan is clean.", report)
 
 
 if __name__ == "__main__":
