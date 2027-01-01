@@ -1,4 +1,7 @@
 import unittest
+import json
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 from buglens.models import Finding
 from buglens.cli import main
@@ -81,6 +84,32 @@ class AnalyzerTests(unittest.TestCase):
         report = render_html([], [])
         self.assertIn("No findings. Your scan is clean.", report)
 
+
+    def test_baseline_filters_existing_findings(self):
+        warning = Finding("a.py", 4, "TEST", "warning", "known issue", "fix it")
+        with tempfile.TemporaryDirectory() as directory:
+            baseline = Path(directory) / "baseline.json"
+            baseline.write_text(json.dumps({"findings": [warning.to_dict()]}), encoding="utf-8")
+            with patch("buglens.cli.scan", return_value=(["a.py"], [warning])):
+                self.assertEqual(main(["scan", ".", "--baseline", str(baseline), "--fail-on", "warning"]), 0)
+
+    def test_baseline_keeps_new_findings(self):
+        known = Finding("a.py", 4, "TEST", "warning", "known issue", "fix it")
+        fresh = Finding("b.py", 9, "TEST-2", "warning", "new issue", "fix it")
+        with tempfile.TemporaryDirectory() as directory:
+            baseline = Path(directory) / "baseline.json"
+            baseline.write_text(json.dumps({"findings": [known.to_dict()]}), encoding="utf-8")
+            with patch("buglens.cli.scan", return_value=(["a.py", "b.py"], [known, fresh])):
+                self.assertEqual(main(["scan", ".", "--baseline", str(baseline), "--fail-on", "warning"]), 1)
+
+    def test_save_baseline_writes_complete_json_report(self):
+        finding = Finding("a.py", 4, "TEST", "warning", "known issue", "fix it")
+        with tempfile.TemporaryDirectory() as directory:
+            baseline = Path(directory) / "baseline.json"
+            with patch("buglens.cli.scan", return_value=(["a.py"], [finding])):
+                self.assertEqual(main(["scan", ".", "--save-baseline", str(baseline), "--fail-on", "none"]), 0)
+            saved = json.loads(baseline.read_text(encoding="utf-8"))
+            self.assertEqual(saved["findings"][0]["rule"], "TEST")
 
 if __name__ == "__main__":
     unittest.main()
