@@ -81,7 +81,7 @@ def _find_duplicate_dict_keys(tree, path):
             if not isinstance(key, ast.Constant):
                 continue
             try:
-                marker = (type(key.value), key.value)
+                marker = key.value
                 hash(marker)
             except (TypeError, ValueError):
                 continue
