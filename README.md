@@ -7,7 +7,7 @@ BugLens is a lightweight static analyzer for Python and JavaScript/TypeScript. I
 - Local static analysis for Python and JavaScript/TypeScript
 - JavaScript checks for dynamic evaluation, debugger statements, debug logging, and loose equality
 - JavaScript comment and string masking to reduce false positives while preserving source line numbers
-- Configurable ignore file (.buglensignore)
+- Configurable ignore file (.buglensignore) and repeatable CLI glob exclusions
 - CLI output in text, JSON, SARIF, and standalone HTML formats
 - Configurable CI failure threshold with `--fail-on`
 - JSON baselines to report only newly introduced findings
@@ -42,6 +42,14 @@ Create a baseline from the current scan, then compare future scans against it:
     python -m buglens scan . --baseline buglens-baseline.json
 
 The baseline is a regular BugLens JSON report. When comparing, BugLens suppresses findings with the same file, line, rule, and message, so only newly introduced findings appear in the report and affect the CI exit code. The baseline file should be committed to your repository so CI can reuse it.
+
+## Excluding files from a scan
+
+Use one or more `--exclude` options to skip paths without editing `.buglensignore`:
+
+    python -m buglens scan . --exclude "*.min.js" --exclude "vendor/*"
+
+Patterns match the relative path or the file name. You can repeat the option to exclude several groups of files.
 
 ## Tests
 

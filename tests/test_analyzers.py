@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 from buglens.models import Finding
 from buglens.cli import main
+from buglens.scanner import scan
 from buglens.report import render_html
 from buglens.python_analyzer import analyze_python
 from buglens.js_analyzer import analyze_javascript
@@ -110,6 +111,32 @@ class AnalyzerTests(unittest.TestCase):
                 self.assertEqual(main(["scan", ".", "--save-baseline", str(baseline), "--fail-on", "none"]), 0)
             saved = json.loads(baseline.read_text(encoding="utf-8"))
             self.assertEqual(saved["findings"][0]["rule"], "TEST")
+
+
+    def test_scanner_excludes_matching_filename(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "keep.py").write_text("value = 1\n", encoding="utf-8")
+            (root / "generated.py").write_text("value = eval(input())\n", encoding="utf-8")
+            scanned, findings = scan(root, exclude_patterns=["generated.py"])
+            self.assertEqual(scanned, ["keep.py"])
+            self.assertEqual(findings, [])
+
+    def test_scanner_excludes_nested_glob(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "vendor").mkdir()
+            (root / "src" / "app.py").write_text("value = 1\n", encoding="utf-8")
+            (root / "vendor" / "third_party.js").write_text("debugger;\n", encoding="utf-8")
+            scanned, findings = scan(root, exclude_patterns=["vendor/*.js"])
+            self.assertEqual(scanned, ["src/app.py"])
+            self.assertEqual(findings, [])
+
+    def test_cli_passes_multiple_exclude_patterns(self):
+        with patch("buglens.cli.scan", return_value=([], [])) as mocked:
+            self.assertEqual(main(["scan", ".", "--exclude", "*.min.js", "--exclude", "vendor/*"]), 0)
+        mocked.assert_called_once_with(Path("."), exclude_patterns=["*.min.js", "vendor/*"])
 
 if __name__ == "__main__":
     unittest.main()
