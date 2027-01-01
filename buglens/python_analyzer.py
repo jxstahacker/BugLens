@@ -28,6 +28,48 @@ def _find_unreachable_statements(node, path):
     return findings
 
 
+def _find_unused_imports(tree, path):
+    """Report imported local names that are never loaded in the module."""
+    loaded_names = {
+        node.id for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+    }
+    exported_names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(target, ast.Name) and target.id == "__all__" for target in targets):
+                value = node.value
+                if isinstance(value, (ast.List, ast.Tuple, ast.Set)):
+                    exported_names.update(
+                        item.value for item in value.elts
+                        if isinstance(item, ast.Constant) and isinstance(item.value, str)
+                    )
+    findings = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                local_name = alias.asname or alias.name.split(".", 1)[0]
+                if local_name not in loaded_names and local_name not in exported_names:
+                    findings.append(Finding(
+                        str(path), node.lineno, "PY-UNUSED-IMPORT", "info",
+                        f"Imported name '{local_name}' is never used.",
+                        "Remove the import or use the imported name."
+                    ))
+        elif isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name == "*":
+                    continue
+                local_name = alias.asname or alias.name
+                if local_name not in loaded_names and local_name not in exported_names:
+                    findings.append(Finding(
+                        str(path), node.lineno, "PY-UNUSED-IMPORT", "info",
+                        f"Imported name '{local_name}' is never used.",
+                        "Remove the import or use the imported name."
+                    ))
+    return findings
+
+
 def analyze_python(path, source):
     findings = []
     try:
@@ -36,6 +78,7 @@ def analyze_python(path, source):
         return [Finding(str(path), exc.lineno or 1, "PY-SYNTAX", "error",
                         f"Python syntax error: {exc.msg}", "Fix the syntax error before running the program.")]
     findings.extend(_find_unreachable_statements(tree, path))
+    findings.extend(_find_unused_imports(tree, path))
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler) and node.type is None:
             findings.append(Finding(str(path), node.lineno, "PY-BARE-EXCEPT", "warning",
