@@ -1,6 +1,31 @@
 import ast
 from .models import Finding
 
+
+def _find_unreachable_statements(node, path):
+    findings = []
+    for _, value in ast.iter_fields(node):
+        if isinstance(value, list) and value and all(isinstance(item, ast.stmt) for item in value):
+            terminated = False
+            for statement in value:
+                if terminated:
+                    findings.append(Finding(
+                        str(path), statement.lineno, "PY-UNREACHABLE", "warning",
+                        "This statement is unreachable because the block already exits.",
+                        "Remove the dead code or move it before the exit statement."
+                    ))
+                    break
+                if isinstance(statement, (ast.Return, ast.Raise, ast.Break, ast.Continue)):
+                    terminated = True
+        elif isinstance(value, ast.AST):
+            findings.extend(_find_unreachable_statements(value, path))
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, ast.AST):
+                    findings.extend(_find_unreachable_statements(item, path))
+    return findings
+
+
 def analyze_python(path, source):
     findings = []
     try:
@@ -8,6 +33,7 @@ def analyze_python(path, source):
     except SyntaxError as exc:
         return [Finding(str(path), exc.lineno or 1, "PY-SYNTAX", "error",
                         f"Python syntax error: {exc.msg}", "Fix the syntax error before running the program.")]
+    findings.extend(_find_unreachable_statements(tree, path))
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler) and node.type is None:
             findings.append(Finding(str(path), node.lineno, "PY-BARE-EXCEPT", "warning",
