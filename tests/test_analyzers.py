@@ -138,5 +138,28 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(main(["scan", ".", "--exclude", "*.min.js", "--exclude", "vendor/*"]), 0)
         mocked.assert_called_once_with(Path("."), exclude_patterns=["*.min.js", "vendor/*"])
 
+
+    def test_scanner_skips_files_over_size_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "small.py").write_text("value = 1\\n", encoding="utf-8")
+            (root / "large.py").write_text("value = eval(input())\\n", encoding="utf-8")
+            scanned, findings = scan(root, max_file_size=10)
+            self.assertEqual(scanned, ["small.py"])
+            self.assertEqual(findings, [])
+
+    def test_scanner_can_disable_size_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "large.py").write_text("value = eval(input())\\n", encoding="utf-8")
+            scanned, findings = scan(root, max_file_size=0)
+            self.assertEqual(scanned, ["large.py"])
+            self.assertIn("PY-EVAL", {item.rule for item in findings})
+
+    def test_cli_passes_max_file_size(self):
+        with patch("buglens.cli.scan", return_value=([], [])) as mocked:
+            self.assertEqual(main(["scan", ".", "--max-file-size", "4096"]), 0)
+        mocked.assert_called_once_with(Path("."), exclude_patterns=[], max_file_size=4096)
+
 if __name__ == "__main__":
     unittest.main()
