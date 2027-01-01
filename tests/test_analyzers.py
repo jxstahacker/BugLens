@@ -172,5 +172,21 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(main(["scan", ".", "--max-file-size", "4096"]), 0)
         mocked.assert_called_once_with(Path("."), exclude_patterns=[], max_file_size=4096)
 
+    def test_python_detects_statement_after_return(self):
+        source = "def calculate():\\n    return 1\\n    value = 2\\n"
+        results = analyze_python("sample.py", source)
+        finding = next(item for item in results if item.rule == "PY-UNREACHABLE")
+        self.assertEqual(finding.line, 3)
+
+    def test_python_detects_statement_after_raise(self):
+        source = "def fail():\\n    raise RuntimeError()\\n    recover()\\n"
+        results = analyze_python("sample.py", source)
+        self.assertIn("PY-UNREACHABLE", {item.rule for item in results})
+
+    def test_python_does_not_flag_code_in_separate_branch(self):
+        source = "def choose(flag):\\n    if flag:\\n        return 1\\n    return 2\\n"
+        results = analyze_python("sample.py", source)
+        self.assertNotIn("PY-UNREACHABLE", {item.rule for item in results})
+
 if __name__ == "__main__":
     unittest.main()
