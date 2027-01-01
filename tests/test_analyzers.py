@@ -24,6 +24,17 @@ class AnalyzerTests(unittest.TestCase):
         results = analyze_python("sample.py", "try:\n    run()\nexcept:\n    pass\n")
         self.assertIn("PY-BARE-EXCEPT", {item.rule for item in results})
 
+
+    def test_python_detects_swallowed_typed_exception(self):
+        source = "try:\n    run()\nexcept ValueError:\n    pass\n"
+        results = analyze_python("sample.py", source)
+        self.assertIn("PY-SWALLOWED-EXCEPTION", {item.rule for item in results})
+
+    def test_python_does_not_flag_handled_exception(self):
+        source = "try:\n    run()\nexcept ValueError as exc:\n    log(exc)\n"
+        results = analyze_python("sample.py", source)
+        self.assertNotIn("PY-SWALLOWED-EXCEPTION", {item.rule for item in results})
+
     def test_javascript_debugger_detected(self):
         results = analyze_javascript("sample.js", "debugger;\n")
         self.assertIn("JS-DEBUGGER", {item.rule for item in results})
