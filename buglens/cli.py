@@ -20,6 +20,8 @@ def main(argv=None):
     command.add_argument("--output", "-o")
     command.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
                          help="Exclude paths matching a glob pattern; may be supplied more than once.")
+    command.add_argument("--max-file-size", type=int, default=2 * 1024 * 1024, metavar="BYTES",
+                         help="Skip source files larger than this size (default: 2097152; 0 disables the limit).")
     command.add_argument(
         "--fail-on",
         choices=("none", "info", "warning", "error"),
@@ -39,7 +41,9 @@ def main(argv=None):
     root = Path(args.path)
     if not root.exists():
         parser.error(f"path does not exist: {root}")
-    scanned, findings = scan(root, exclude_patterns=args.exclude)
+    if args.max_file_size < 0:
+        parser.error("--max-file-size must be zero or a positive number")
+    scanned, findings = scan(root, exclude_patterns=args.exclude, max_file_size=args.max_file_size)
 
     if args.save_baseline:
         Path(args.save_baseline).write_text(render_json(scanned, findings) + "\n", encoding="utf-8")
