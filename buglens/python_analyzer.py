@@ -12,6 +12,11 @@ def analyze_python(path, source):
         if isinstance(node, ast.ExceptHandler) and node.type is None:
             findings.append(Finding(str(path), node.lineno, "PY-BARE-EXCEPT", "warning",
                 "Bare except catches nearly every exception.", "Catch the expected exception types explicitly."))
+        if (isinstance(node, ast.ExceptHandler) and node.type is not None
+                and all(isinstance(statement, ast.Pass) for statement in node.body)):
+            findings.append(Finding(str(path), node.lineno, "PY-SWALLOWED-EXCEPTION", "warning",
+                "Exception handler silently discards the caught exception.",
+                "Log the exception, handle it explicitly, or re-raise it."))
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             if node.func.id == "eval":
                 findings.append(Finding(str(path), node.lineno, "PY-EVAL", "warning",
