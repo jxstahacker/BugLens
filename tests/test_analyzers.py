@@ -116,8 +116,8 @@ class AnalyzerTests(unittest.TestCase):
     def test_scanner_excludes_matching_filename(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "keep.py").write_text("value = 1\\n", encoding="utf-8")
-            (root / "generated.py").write_text("value = eval(input())\\n", encoding="utf-8")
+            (root / "keep.py").write_text("value = 1\n", encoding="utf-8")
+            (root / "generated.py").write_text("value = eval(input())\n", encoding="utf-8")
             scanned, findings = scan(root, exclude_patterns=["generated.py"])
             self.assertEqual(scanned, ["keep.py"])
             self.assertEqual(findings, [])
@@ -127,8 +127,8 @@ class AnalyzerTests(unittest.TestCase):
             root = Path(directory)
             (root / "src").mkdir()
             (root / "vendor").mkdir()
-            (root / "src" / "app.py").write_text("value = 1\\n", encoding="utf-8")
-            (root / "vendor" / "third_party.js").write_text("debugger;\\n", encoding="utf-8")
+            (root / "src" / "app.py").write_text("value = 1\n", encoding="utf-8")
+            (root / "vendor" / "third_party.js").write_text("debugger;\n", encoding="utf-8")
             scanned, findings = scan(root, exclude_patterns=["vendor/*.js"])
             self.assertEqual(scanned, ["src/app.py"])
             self.assertEqual(findings, [])
