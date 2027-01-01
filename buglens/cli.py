@@ -18,6 +18,8 @@ def main(argv=None):
     command.add_argument("path", nargs="?", default=".")
     command.add_argument("--format", choices=("text", "json", "sarif", "html"), default="text")
     command.add_argument("--output", "-o")
+    command.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
+                         help="Exclude paths matching a glob pattern; may be supplied more than once.")
     command.add_argument(
         "--fail-on",
         choices=("none", "info", "warning", "error"),
@@ -37,7 +39,7 @@ def main(argv=None):
     root = Path(args.path)
     if not root.exists():
         parser.error(f"path does not exist: {root}")
-    scanned, findings = scan(root)
+    scanned, findings = scan(root, exclude_patterns=args.exclude)
 
     if args.save_baseline:
         Path(args.save_baseline).write_text(render_json(scanned, findings) + "\n", encoding="utf-8")
