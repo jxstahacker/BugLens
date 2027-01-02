@@ -213,19 +213,19 @@ class AnalyzerTests(unittest.TestCase):
         self.assertNotIn("PY-UNREACHABLE", {item.rule for item in results})
 
     def test_python_detects_duplicate_dictionary_keys(self):
-        source = "settings = {'mode': 'safe', 'mode': 'fast', 1: 'one', True: 'true'}\\n"
+        source = "settings = {'mode': 'safe', 'mode': 'fast', 1: 'one', True: 'true'}\n"
         results = analyze_python("sample.py", source)
         duplicates = [item for item in results if item.rule == "PY-DUPLICATE-DICT-KEY"]
         self.assertEqual(len(duplicates), 2)
         self.assertEqual([item.line for item in duplicates], [1, 1])
 
     def test_python_allows_distinct_dictionary_keys(self):
-        source = "settings = {'mode': 'safe', 'theme': 'dark', 1: 'one'}\\n"
+        source = "settings = {'mode': 'safe', 'theme': 'dark', 1: 'one'}\n"
         results = analyze_python("sample.py", source)
         self.assertNotIn("PY-DUPLICATE-DICT-KEY", {item.rule for item in results})
 
     def test_python_ignores_dynamic_dictionary_keys(self):
-        source = "settings = {first: 1, second: 2}\\n"
+        source = "settings = {first: 1, second: 2}\n"
         results = analyze_python("sample.py", source)
         self.assertNotIn("PY-DUPLICATE-DICT-KEY", {item.rule for item in results})
 
