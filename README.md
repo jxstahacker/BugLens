@@ -15,7 +15,11 @@ BugLens is a lightweight static analyzer for Python and JavaScript/TypeScript. I
 - JSON baselines to report only newly introduced findings
 - GitHub Actions test workflow
 
-## Python unused-import detection\n\nBugLens reports imported names that are never referenced, including aliased imports. It respects names declared in a literal `__all__` list, tuple, or set, and skips wildcard imports because their individual names cannot be determined statically.\n\n## Run
+## Python unused-import detection\n\nBugLens reports imported names that are never referenced, including aliased imports. It respects names declared in a literal `__all__` list, tuple, or set, and skips wildcard imports because their individual names cannot be determined statically.\n\n## Duplicate dictionary keys
+
+BugLens warns when a dictionary literal repeats a constant key, because Python silently keeps the later value and overwrites the earlier one. Dynamic keys are left alone because their values cannot be determined safely during static analysis.
+
+## Run
 
     python -m buglens scan .
 

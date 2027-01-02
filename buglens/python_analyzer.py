@@ -70,6 +70,32 @@ def _find_unused_imports(tree, path):
     return findings
 
 
+def _find_duplicate_dict_keys(tree, path):
+    """Report repeated literal keys in dictionary literals."""
+    findings = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        seen = {}
+        for key in node.keys:
+            if not isinstance(key, ast.Constant):
+                continue
+            try:
+                marker = key.value
+                hash(marker)
+            except (TypeError, ValueError):
+                continue
+            if marker in seen:
+                findings.append(Finding(
+                    str(path), key.lineno, "PY-DUPLICATE-DICT-KEY", "warning",
+                    f"Dictionary key {key.value!r} is repeated; the later value overwrites the earlier one.",
+                    "Remove the duplicate key or use a distinct key for the intended value."
+                ))
+            else:
+                seen[marker] = key.lineno
+    return findings
+
+
 def analyze_python(path, source):
     findings = []
     try:
@@ -79,6 +105,7 @@ def analyze_python(path, source):
                         f"Python syntax error: {exc.msg}", "Fix the syntax error before running the program.")]
     findings.extend(_find_unreachable_statements(tree, path))
     findings.extend(_find_unused_imports(tree, path))
+    findings.extend(_find_duplicate_dict_keys(tree, path))
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler) and node.type is None:
             findings.append(Finding(str(path), node.lineno, "PY-BARE-EXCEPT", "warning",
