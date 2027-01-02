@@ -6,7 +6,7 @@ from unittest.mock import patch
 from buglens.models import Finding
 from buglens.cli import main
 from buglens.scanner import scan
-from buglens.report import render_html
+from buglens.report import render_html, render_sarif
 from buglens.python_analyzer import analyze_python
 from buglens.js_analyzer import analyze_javascript
 
@@ -228,6 +228,34 @@ class AnalyzerTests(unittest.TestCase):
         source = "settings = {first: 1, second: 2}\n"
         results = analyze_python("sample.py", source)
         self.assertNotIn("PY-DUPLICATE-DICT-KEY", {item.rule for item in results})
+
+
+    def test_sarif_report_has_rule_metadata_and_fingerprint(self):
+        finding = Finding("src/my file.py", 7, "PY-EVAL", "error", "Unsafe eval", "Avoid eval")
+        report = json.loads(render_sarif(["src/my file.py"], [finding]))
+        run = report["runs"][0]
+        self.assertEqual(report["version"], "2.1.0")
+        self.assertEqual(run["tool"]["driver"]["rules"][0]["id"], "PY-EVAL")
+        result = run["results"][0]
+        self.assertEqual(result["ruleIndex"], 0)
+        self.assertEqual(result["level"], "error")
+        self.assertEqual(result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "src/my%20file.py")
+        self.assertEqual(result["properties"]["suggestion"], "Avoid eval")
+        self.assertEqual(len(result["partialFingerprints"]["bugLens/v1"]), 64)
+
+    def test_sarif_fingerprint_is_stable(self):
+        finding = Finding("a.py", 3, "TEST", "warning", "Issue", "Fix it")
+        first = json.loads(render_sarif(["a.py"], [finding]))
+        second = json.loads(render_sarif(["a.py"], [finding]))
+        self.assertEqual(
+            first["runs"][0]["results"][0]["partialFingerprints"],
+            second["runs"][0]["results"][0]["partialFingerprints"],
+        )
+
+    def test_sarif_empty_report_is_valid(self):
+        report = json.loads(render_sarif([], []))
+        self.assertEqual(report["runs"][0]["results"], [])
+        self.assertEqual(report["runs"][0]["tool"]["driver"]["rules"], [])
 
 if __name__ == "__main__":
     unittest.main()

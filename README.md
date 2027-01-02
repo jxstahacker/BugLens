@@ -71,3 +71,10 @@ The limit is checked before reading each file. Skipped files are not included in
     python -m unittest discover -s tests -v
 
 See the source and examples in this repository for details.
+
+## SARIF output
+
+SARIF 2.1.0 exports include rule metadata, severity levels, file locations, and each finding's suggested fix. BugLens also emits stable partial fingerprints so compatible code-scanning tools can deduplicate findings across repeated scans.
+
+    python -m buglens scan . --format sarif -o results.sarif
+
