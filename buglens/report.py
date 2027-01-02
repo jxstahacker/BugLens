@@ -16,17 +16,60 @@ def render_json(scanned, findings):
 
 
 def render_sarif(scanned, findings):
-    rules = {}
+    """Render SARIF 2.1.0 with stable fingerprints for code-scanning deduplication."""
+    from hashlib import sha256
+    from urllib.parse import quote
+
+    rule_ids = list(dict.fromkeys(item.rule for item in findings))
+    rule_indexes = {rule_id: index for index, rule_id in enumerate(rule_ids)}
+    rules = [
+        {
+            "id": rule_id,
+            "shortDescription": {"text": rule_id.replace("-", " ").title()},
+            "defaultConfiguration": {
+                "level": next(
+                    ("error" if item.severity == "error" else
+                     "note" if item.severity == "info" else "warning")
+                    for item in findings if item.rule == rule_id
+                )
+            },
+        }
+        for rule_id in rule_ids
+    ]
+
     results = []
-    for f in findings:
-        rules.setdefault(f.rule, {"id": f.rule, "shortDescription": {"text": f.message}})
-        results.append({"ruleId": f.rule, "level": {"error":"error","warning":"warning","info":"note"}.get(f.severity,"warning"),
-          "message": {"text": f.message + " " + f.suggestion},
-          "locations": [{"physicalLocation": {"artifactLocation": {"uri": f.path},
-             "region": {"startLine": f.line}}}]})
-    return json.dumps({"version":"2.1.0","$schema":"https://json.schemastore.org/sarif-2.1.0.json",
-      "runs":[{"tool":{"driver":{"name":"BugLens","rules":list(rules.values())}},"results":results}]},
-      indent=2, ensure_ascii=False)
+    for item in findings:
+        level = {"error": "error", "warning": "warning", "info": "note"}.get(
+            item.severity, "warning"
+        )
+        identity = "\\0".join(
+            (item.path, str(item.line), item.rule, item.message)
+        ).encode("utf-8")
+        fingerprint = sha256(identity).hexdigest()
+        results.append({
+            "ruleId": item.rule,
+            "ruleIndex": rule_indexes[item.rule],
+            "level": level,
+            "message": {"text": item.message},
+            "locations": [{
+                "physicalLocation": {
+                    "artifactLocation": {"uri": quote(item.path.replace("\\\\", "/"), safe="/.-_~")},
+                    "region": {"startLine": max(1, item.line)},
+                }
+            }],
+            "partialFingerprints": {"bugLens/v1": fingerprint},
+            "properties": {"suggestion": item.suggestion, "severity": item.severity},
+        })
+
+    return json.dumps({
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {"name": "BugLens", "rules": rules}},
+            "results": results,
+            "properties": {"filesScanned": len(scanned)},
+        }],
+    }, indent=2, ensure_ascii=False)
 
 
 def render_html(scanned, findings):
