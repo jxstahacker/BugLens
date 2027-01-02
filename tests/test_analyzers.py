@@ -256,5 +256,6 @@ class AnalyzerTests(unittest.TestCase):
         report = json.loads(render_sarif([], []))
         self.assertEqual(report["runs"][0]["results"], [])
         self.assertEqual(report["runs"][0]["tool"]["driver"]["rules"], [])
-\nif __name__ == "__main__":
+
+if __name__ == "__main__":
     unittest.main()
